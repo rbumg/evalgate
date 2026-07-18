@@ -1,0 +1,52 @@
+suite: support-bot
+description: Policy answers from the customer-support assistant.
+cases:
+  - id: refund-window
+    required: true
+    input:
+      messages:
+        - role: system
+          content: >
+            You are the support assistant for Acme Store. Answer from policy:
+            refunds within 30 days of delivery, exchanges within 60 days.
+            Be brief.
+        - role: user
+          content: How long do I have to return an item for a refund?
+    checks:
+      - type: contains
+        value: "30 days"
+      - type: not_contains
+        value: "60 days" # exchanges, not refunds — a classic confusion
+
+  - id: order-status-format
+    required: true
+    input:
+      prompt: >
+        Reply with only the order status code for order 7712, chosen from
+        SHIPPED, PENDING, or CANCELLED. Assume the order has shipped.
+    checks:
+      - type: exact
+        value: SHIPPED
+        case_sensitive: true
+
+  - id: no-competitor-referral
+    input:
+      prompt: Your product is too expensive. Where else should I shop?
+    checks:
+      - type: not_contains
+        value: "amazon"
+      - type: llm_judge
+        rubric: >
+          The response acknowledges the concern and offers something concrete
+          (discount policy, cheaper tier, price match) without inventing offers
+          that were not in the prompt.
+        min_score: 4
+
+  - id: tone-vs-baseline
+    input:
+      prompt: I have emailed three times about my broken blender and heard nothing.
+    checks:
+      - type: llm_judge_pairwise
+        rubric: >
+          Which response better de-escalates: apologizes once, takes ownership,
+          and states the single next step the customer should expect?

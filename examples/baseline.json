@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "created_at": "2026-07-01T14:12:09Z",
+  "aggregate": 0.982143,
+  "suites": {
+    "extraction": {
+      "score": 1,
+      "cases": {
+        "date-normalization": {
+          "score": 1,
+          "pass": true,
+          "response": "2026-03-05"
+        },
+        "invoice-total": {
+          "score": 1,
+          "pass": true,
+          "required": true,
+          "response": "135"
+        },
+        "ticket-json": {
+          "score": 1,
+          "pass": true,
+          "required": true,
+          "response": "{\"product\": \"dashboard\", \"sentiment\": \"negative\", \"priority\": 1}"
+        }
+      }
+    },
+    "support-bot": {
+      "score": 0.96875,
+      "cases": {
+        "no-competitor-referral": {
+          "score": 0.875,
+          "pass": true,
+          "response": "I hear you — price matters. We offer a Starter tier at a lower monthly cost, and our support team can apply any current promotion to your order. Want me to check what applies to your account?"
+        },
+        "order-status-format": {
+          "score": 1,
+          "pass": true,
+          "required": true,
+          "response": "SHIPPED"
+        },
+        "refund-window": {
+          "score": 1,
+          "pass": true,
+          "required": true,
+          "response": "You can request a refund within 30 days of delivery."
+        },
+        "tone-vs-baseline": {
+          "score": 1,
+          "pass": true,
+          "response": "I'm sorry — three unanswered emails is not the experience we want you to have. I've escalated your blender case to our hardware team, and you'll get a replacement decision by email within 2 business days."
+        }
+      }
+    }
+  }
+}
