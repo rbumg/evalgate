@@ -1,0 +1,95 @@
+name: evalgate
+description: >
+  Eval regression gate: run golden-dataset evals against an OpenAI-compatible
+  endpoint, compare to a committed baseline, and fail the job on regression.
+  Writes a markdown report to the job step summary.
+author: Robert Bumgarner
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  suites:
+    description: Suite file or directory, relative to the workspace.
+    required: false
+    default: evals
+  baseline:
+    description: Path to the committed baseline file.
+    required: false
+    default: baseline.json
+  endpoint:
+    description: Base URL of the OpenAI-compatible endpoint.
+    required: false
+    default: https://api.openai.com/v1
+  model:
+    description: Model to evaluate.
+    required: true
+  api-key:
+    description: API key for the endpoint. Pass a repository secret.
+    required: true
+  judge-endpoint:
+    description: Base URL for the judge model. Defaults to endpoint.
+    required: false
+    default: ""
+  judge-model:
+    description: Judge model for llm_judge checks. Defaults to model.
+    required: false
+    default: ""
+  judge-api-key:
+    description: API key for the judge endpoint. Defaults to api-key.
+    required: false
+    default: ""
+  tolerance:
+    description: Allowed aggregate score drop before failing.
+    required: false
+    default: "0.01"
+  repeat:
+    description: Runs per case, aggregated to damp flakiness.
+    required: false
+    default: "1"
+  extra-args:
+    description: Extra flags passed verbatim to "evalgate run".
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version: "1.26"
+        cache-dependency-path: ${{ github.action_path }}/go.sum
+
+    - name: Build evalgate
+      shell: bash
+      run: go build -o "$RUNNER_TEMP/evalgate" ./cmd/evalgate
+      working-directory: ${{ github.action_path }}
+
+    - name: Run gate
+      shell: bash
+      env:
+        EVALGATE_API_KEY: ${{ inputs.api-key }}
+        EVALGATE_JUDGE_API_KEY: ${{ inputs.judge-api-key != '' && inputs.judge-api-key || inputs.api-key }}
+      run: |
+        set +e
+        args=(run
+          --endpoint "${{ inputs.endpoint }}"
+          --model "${{ inputs.model }}"
+          --api-key-env EVALGATE_API_KEY
+          --judge-api-key-env EVALGATE_JUDGE_API_KEY
+          --baseline "${{ inputs.baseline }}"
+          --tolerance "${{ inputs.tolerance }}"
+          --repeat "${{ inputs.repeat }}"
+          --format markdown
+          --output "$RUNNER_TEMP/evalgate-report.md")
+        [ -n "${{ inputs.judge-endpoint }}" ] && args+=(--judge-endpoint "${{ inputs.judge-endpoint }}")
+        [ -n "${{ inputs.judge-model }}" ] && args+=(--judge-model "${{ inputs.judge-model }}")
+        args+=(${{ inputs.extra-args }} "${{ inputs.suites }}")
+
+        "$RUNNER_TEMP/evalgate" "${args[@]}"
+        code=$?
+        if [ -f "$RUNNER_TEMP/evalgate-report.md" ]; then
+          cat "$RUNNER_TEMP/evalgate-report.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/evalgate-report.md"
+        fi
+        exit $code
